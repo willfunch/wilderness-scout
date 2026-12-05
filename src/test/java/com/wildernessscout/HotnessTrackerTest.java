@@ -2,6 +2,7 @@ package com.wildernessscout;
 
 import java.util.Collections;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.Test;
@@ -192,5 +193,43 @@ public class HotnessTrackerTest
 		OptionalDouble fullAvg = tracker.getAverageSecondsBetweenPlayers(HotnessWindowMode.FULL_SESSION, 60);
 		assertTrue(fullAvg.isPresent());
 		assertEquals(HotnessLevel.HOT, tracker.getHotnessLevel(HotnessWindowMode.FULL_SESSION, 60, 10, 20));
+	}
+
+	@Test
+	public void testLastSeenTimerTracksPresenceElapsedTimeAndReset()
+	{
+		AtomicLong clock = new AtomicLong(1_000_000L);
+		HotnessTracker tracker = new HotnessTracker(clock::get, 60_000L);
+
+		HotnessTracker.Snapshot initial = tracker.getSnapshot(HotnessWindowMode.ROLLING_WINDOW, 60, 10, 20);
+		assertFalse(initial.isPlayerCurrentlyTracked());
+		assertFalse(initial.getSecondsSinceLastSeen().isPresent());
+
+		// Player enters tracked tier
+		tracker.onWildernessTick(Set.of("pker"), 60);
+		HotnessTracker.Snapshot present = tracker.getSnapshot(HotnessWindowMode.ROLLING_WINDOW, 60, 10, 20);
+		assertTrue(present.isPlayerCurrentlyTracked());
+		assertEquals(OptionalLong.of(0L), present.getSecondsSinceLastSeen());
+
+		// Player leaves 1s later and another 45s pass (46s total since last seen)
+		clock.addAndGet(1_000L);
+		tracker.onWildernessTick(Collections.emptySet(), 60);
+		clock.addAndGet(45_000L);
+		HotnessTracker.Snapshot afterLeave = tracker.getSnapshot(HotnessWindowMode.ROLLING_WINDOW, 60, 10, 20);
+		assertFalse(afterLeave.isPlayerCurrentlyTracked());
+		assertEquals(OptionalLong.of(46L), afterLeave.getSecondsSinceLastSeen());
+
+		// Re-enters within 60s dedupe cooldown: count stays 1, but Last seen updates
+		tracker.onWildernessTick(Set.of("pker"), 60);
+		assertEquals(1, tracker.getTotalSessionSightings());
+		HotnessTracker.Snapshot reentered = tracker.getSnapshot(HotnessWindowMode.ROLLING_WINDOW, 60, 10, 20);
+		assertTrue(reentered.isPlayerCurrentlyTracked());
+		assertEquals(OptionalLong.of(0L), reentered.getSecondsSinceLastSeen());
+
+		// Reset clears Last seen
+		tracker.reset();
+		HotnessTracker.Snapshot afterReset = tracker.getSnapshot(HotnessWindowMode.ROLLING_WINDOW, 60, 10, 20);
+		assertFalse(afterReset.isPlayerCurrentlyTracked());
+		assertFalse(afterReset.getSecondsSinceLastSeen().isPresent());
 	}
 }

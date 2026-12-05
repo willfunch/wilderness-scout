@@ -400,11 +400,23 @@ public interface WildernessScoutConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "showLastSeen",
+		name = "Show Last Seen",
+		description = "Display how long ago a tracked player was last seen in the overlay",
+		section = overlaySection,
+		position = 7
+	)
+	default boolean showLastSeen()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "showSessionTime",
 		name = "Show Session Timer",
 		description = "Display the active Wilderness session timer in the overlay",
 		section = overlaySection,
-		position = 7
+		position = 8
 	)
 	default boolean showSessionTime()
 	{

@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.LongSupplier;
 import lombok.Value;
@@ -29,6 +30,7 @@ public class HotnessTracker
 	private int totalSessionSightings;
 	private long activeWildernessMs;
 	private long lastTickMs = -1L;
+	private long lastSeenMs = -1L;
 
 	public HotnessTracker()
 	{
@@ -90,6 +92,11 @@ public class HotnessTracker
 			}
 		}
 
+		if (!playersInHotnessRadius.isEmpty())
+		{
+			lastSeenMs = now;
+		}
+
 		prune(now, rollingWindowMinutes);
 	}
 
@@ -119,6 +126,19 @@ public class HotnessTracker
 		totalSessionSightings = 0;
 		activeWildernessMs = 0L;
 		lastTickMs = -1L;
+		lastSeenMs = -1L;
+	}
+
+	/**
+	 * Returns seconds elapsed since a tracked player was last seen, or empty if none has been seen yet.
+	 */
+	public synchronized OptionalLong getSecondsSinceLastSeen()
+	{
+		if (lastSeenMs < 0L)
+		{
+			return OptionalLong.empty();
+		}
+		return OptionalLong.of(Math.max(0L, (clockMs.getAsLong() - lastSeenMs) / 1000L));
 	}
 
 	public synchronized int getWindowSightingCount()
@@ -193,6 +213,8 @@ public class HotnessTracker
 		long activeWildernessMs;
 		OptionalDouble averageSecondsBetweenPlayers;
 		HotnessLevel hotnessLevel;
+		boolean playerCurrentlyTracked;
+		OptionalLong secondsSinceLastSeen;
 	}
 
 	/**
@@ -257,7 +279,9 @@ public class HotnessTracker
 			totalSessionSightings,
 			activeWildernessMs,
 			avgSec,
-			level
+			level,
+			!currentlyInside.isEmpty(),
+			getSecondsSinceLastSeen()
 		);
 	}
 

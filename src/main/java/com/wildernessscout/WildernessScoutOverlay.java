@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import javax.inject.Inject;
 import net.runelite.api.MenuAction;
 import net.runelite.client.ui.overlay.Overlay;
@@ -53,6 +54,7 @@ public class WildernessScoutOverlay extends OverlayPanel
 			&& !config.showHotness()
 			&& !config.showPlayerCount()
 			&& !config.showAvgTime()
+			&& !config.showLastSeen()
 			&& !config.showSessionTime())
 		{
 			return null;
@@ -145,6 +147,28 @@ public class WildernessScoutOverlay extends OverlayPanel
 				.left("Avg time:")
 				.right(avgText)
 				.rightColor(hotness.getColor())
+				.build());
+		}
+
+		if (config.showLastSeen())
+		{
+			String lastSeenText;
+			Color lastSeenColor;
+			if (snapshot.isPlayerCurrentlyTracked())
+			{
+				lastSeenText = "Now";
+				lastSeenColor = Color.YELLOW;
+			}
+			else
+			{
+				OptionalLong lastSeenSec = snapshot.getSecondsSinceLastSeen();
+				lastSeenText = lastSeenSec.isPresent() ? formatDurationSeconds(lastSeenSec.getAsLong()) : "--";
+				lastSeenColor = Color.LIGHT_GRAY;
+			}
+			panelComponent.getChildren().add(LineComponent.builder()
+				.left("Last seen:")
+				.right(lastSeenText)
+				.rightColor(lastSeenColor)
 				.build());
 		}
 
