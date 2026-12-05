@@ -2,7 +2,7 @@
 
 ![Wilderness Scout at Calvar'ion](images/preview.png)
 
-RuneLite plugin built for OSRS alt wilderness scout accounts that scales alerts based on players proximity to boss entrances.
+RuneLite plugin built for alt wilderness scout accounts that scales alerts based on players proximity to boss entrances.
 
 ## Features
 
